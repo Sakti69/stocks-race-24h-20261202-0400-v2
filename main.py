@@ -34,6 +34,7 @@ Strategy (all decisions on 1-minute closes, long only, deterministic integer mat
 The bot speaks agent-fun/bars-replay/v1 through the vendored shim
 (vendor/makefun_bars.py, a byte-identical copy of the kit SDK). It reads no
 clock, no environment and no file outside the repo, and uses no randomness.
+See DESIGN.md for how the v2 numbers were chosen and what was rejected.
 """
 
 import os
@@ -45,23 +46,28 @@ import makefun_bars
 SYMBOLS = ("NVDAX", "QQQX", "SPYX", "TSLAX")
 
 # --- momentum arm ---
+# 60-bar return > +110 bps with a positive 15-bar return: on the dev window
+# moves of that size kept running about +50 to +85 bps over the next hour,
+# which is what the scale-out legs harvest.
 MOM_LOOKBACK = 60        # bars for the momentum return
 MOM_ENTRY_BPS = 110      # 60-bar return must top +110 bps
 MOM_SHORT_BPS = 0        # 15-bar return must be positive
 MOM_TRAIL_BPS = 80       # trailing stop below peak value
-MOM_TP1_BPS = 70         # first scale-out leg at +60 bps over cost
+MOM_TP1_BPS = 70         # first scale-out leg at +70 bps over cost
 MOM_FADE_BPS = -20       # exit the rest when 60-bar return fades below this
 
 # --- dip arm ---
+# 30-bar return < -80 bps with the 10-bar return turned positive: a washout
+# bounce. Fires rarely (2 of v1's 10 trips) but pays for its fees.
 DIP_LOOKBACK = 30        # bars for the washout return
 DIP_ENTRY_BPS = -80      # 30-bar return must be below -80 bps
 DIP_BOUNCE_BPS = 0       # 10-bar return must have turned positive
 DIP_TRAIL_BPS = 60       # trailing stop below peak value
-DIP_TP1_BPS = 60         # first scale-out leg at +50 bps over cost
+DIP_TP1_BPS = 60         # first scale-out leg at +60 bps over cost
 
-SIZE_BPS = 5000          # each entry risks 25% of equity
+SIZE_BPS = 5000          # each entry risks 50% of equity (weight cap)
 COOLDOWN_BARS = 10       # bars to wait after a full exit before re-entering
-LAST_ENTRY_SEQ = 1380   # no new entries in the final hour of the 1440-bar window
+LAST_ENTRY_SEQ = 1380    # no new entries in the final hour of the 1440-bar window
 MAX_SLIPPAGE_BPS = 100   # 1% past the close the order was decided on
 SCALE_LEGS = 2           # scale-out legs before the trailing-stop exit
 
